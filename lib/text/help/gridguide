@@ -2,6 +2,7 @@ GRIDGUIDE AUTONAV
 
 Usage: ^gGRIDGUIDE
        GRIDGUIDE <location>
+       GRIDGUIDE DRIVE <coordinate> <coordinate>
        GRIDGUIDE ADD <location>
        GRIDGUIDE ADD <location> <coordinate> <coordinate>
        GRIDGUIDE DEL <location>
@@ -19,6 +20,8 @@ GRIDGUIDE ADD <location> adds the location you are currently at to the gridguide
 list under whatever name you put in the location argument. The numbers following
 the name in the GRIDGUIDE list are the coordinates, and can be entered in any
 gridguide system to copy it.
+GRIDGUIDE DRIVE takes a pair of coordinates and drives there directly without
+saving them as a named destination.
 If you are using gridguide and wish to stop GRIDGUIDE STOP will bring the car
 to a complete halt.
 
