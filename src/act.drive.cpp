@@ -1740,6 +1740,34 @@ ACMD(do_man)
   send_to_char("But there is no weapon mounted there.\r\n", ch);
 }
 
+static bool engage_gridguide(struct char_data *ch, struct veh_data *veh, vnum_t target_room)
+{
+  if (!veh->in_room || find_first_step(real_room(veh->in_room->number), real_room(target_room), FALSE, "engage_gridguide", ch) < 0) {
+    send_to_char("That destination is currently unavailable.\r\n", ch);
+    return false;
+  }
+
+  if (!veh->people) {
+    load_vehicle_brain(veh);
+  }
+
+  veh->dest = &world[real_room(target_room)];
+  veh->cspeed = SPEED_CRUISING;
+
+  if (AFF_FLAGGED(ch, AFF_PILOT))
+    AFF_FLAGS(ch).RemoveBits(AFF_PILOT, AFF_RIG, ENDBIT);
+
+  if (PLR_FLAGGED(ch, PLR_REMOTE)) {
+    send_to_veh("The autonav beeps and the vehicle starts to move towards its destination.\r\n", veh, 0, FALSE);
+    send_to_char("Gridguide activates and kicks you out of the system.\r\n", ch);
+    stop_rigging(ch, true);
+    veh->rigger = NULL;
+  } else
+    send_to_veh("The autonav beeps and the vehicle starts to move towards its destination.\r\n", veh, 0, TRUE);
+
+  return true;
+}
+
 ACMD(do_gridguide)
 {
   struct veh_data *veh;
@@ -1852,29 +1880,7 @@ ACMD(do_gridguide)
       }
     }
 
-    if (!veh->in_room || find_first_step(real_room(veh->in_room->number), real_room(target_room), FALSE, "do_gridguide pt 2", ch) < 0) {
-      send_to_char("That destination is currently unavailable.\r\n", ch);
-      return;
-    }
-
-    if (!veh->people) {
-      load_vehicle_brain(veh);
-    }
-
-    veh->dest = &world[real_room(target_room)];
-    veh->cspeed = SPEED_CRUISING;
-
-    if (AFF_FLAGGED(ch, AFF_PILOT))
-      AFF_FLAGS(ch).RemoveBits(AFF_PILOT, AFF_RIG, ENDBIT);
-
-    if (PLR_FLAGGED(ch, PLR_REMOTE)) {
-      send_to_veh("The autonav beeps and the vehicle starts to move towards its destination.\r\n", veh, 0, FALSE);
-      send_to_char("Gridguide activates and kicks you out of the system.\r\n", ch);
-      stop_rigging(ch, true);
-      veh->rigger = NULL;
-    } else
-      send_to_veh("The autonav beeps and the vehicle starts to move towards its destination.\r\n", veh, 0, TRUE);
-
+    engage_gridguide(ch, veh, target_room);
     return;
   }
 
