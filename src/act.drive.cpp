@@ -1822,6 +1822,29 @@ ACMD(do_gridguide)
     return;
   }
 
+  if (is_abbrev(arg, "drive")) {
+    if (veh->cspeed > SPEED_IDLE && !(AFF_FLAGGED(ch, AFF_PILOT) || PLR_FLAGGED(ch, PLR_REMOTE))) {
+      send_to_char("You don't have control over the vehicle.\r\n", ch);
+      return;
+    }
+
+    if (!*buf2 || !*argument) {
+      send_to_char("Syntax: GRIDGUIDE DRIVE <coordinate> <coordinate>\r\n", ch);
+      return;
+    }
+
+    x = atol(buf2);
+    y = atol(argument);
+    grid_vnum = vnum_from_gridguide_coordinates(x, y, ch, veh);
+    if (grid_vnum <= 0) {
+      send_to_char("Those co-ordinates seem invalid.\r\n", ch);
+      return;
+    }
+
+    engage_gridguide(ch, veh, grid_vnum);
+    return;
+  }
+
   if (!*buf2) {
     if (veh->cspeed > SPEED_IDLE && !(AFF_FLAGGED(ch, AFF_PILOT) || PLR_FLAGGED(ch, PLR_REMOTE))) {
       send_to_char("You don't have control over the vehicle.\r\n", ch);
