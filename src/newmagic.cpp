@@ -1239,7 +1239,7 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
   }
 
   if (*buf1)
-    vict = get_char_room_vis(ch, buf1);
+    vict = get_spell_target_vis(ch, spell, buf1);
 
   if (!check_spell_victim(ch, vict, spell, buf1)) {
     return;
@@ -1558,7 +1558,7 @@ void cast_detection_spell(struct char_data *ch, int spell, int force, char *arg,
   if (mob)
     vict = mob;
   else if (*arg)
-    vict = get_char_room_vis(ch, arg);
+    vict = get_spell_target_vis(ch, spell, arg);
   if (!check_spell_victim(ch, vict, spell, arg))
     return;
   if (find_duplicate_spell(ch, vict, spell, 0))
@@ -2014,7 +2014,7 @@ void cast_health_spell(struct char_data *ch, int spell, int sub, int force, char
   if (mob)
     vict = mob;
   else if (*arg)
-    vict = get_char_room_vis(ch, arg);
+    vict = get_spell_target_vis(ch, spell, arg);
   if (!check_spell_victim(ch, vict, spell, arg))
     return;
   if (find_duplicate_spell(ch, vict, spell, sub))
@@ -2165,7 +2165,7 @@ void cast_illusion_spell(struct char_data *ch, int spell, int force, char *arg, 
   if (mob)
     vict = mob;
   else if (*arg)
-    vict = get_char_room_vis(ch, arg);
+    vict = get_spell_target_vis(ch, spell, arg);
   if (find_duplicate_spell(ch, vict, spell, 0))
     return;
 
@@ -2988,7 +2988,7 @@ void cast_manipulation_spell(struct char_data *ch, int spell, int force, char *a
         }
       }
       if (*buf1)
-        vict = get_char_room_vis(ch, buf1);
+        vict = get_spell_target_vis(ch, spell, buf1);
       if (ch == vict) {
         send_to_char("You can't target yourself with a damaging manipulation spell!\r\n", ch);
         return;
@@ -2998,7 +2998,7 @@ void cast_manipulation_spell(struct char_data *ch, int spell, int force, char *a
       if (mob)
         vict = mob;
       else if (*arg)
-        vict = get_char_room_vis(ch, arg);
+        vict = get_spell_target_vis(ch, spell, arg);
   }
 
   if (spell != SPELL_LIGHT && spell != SPELL_SHADOW && spell != SPELL_POLTERGEIST && spell != SPELL_ICESHEET) {
