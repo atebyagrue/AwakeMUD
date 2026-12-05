@@ -1322,6 +1322,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
         // Alternatively, we as an NPC just killed someone: bail out in case we're their quest target. Janky fix.
         return;
       }
+
+      if (!reflected && ch->in_room != vict->in_room)
+        ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
     spell_drain(reflected ? vict : ch, spell, force, basedamage);
@@ -1366,6 +1369,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
         // Vict was killed by their own reflected spell. Stop processing-- we don't want to calculate drain on a nulled struct.
         return;
       }
+
+      if (!reflected && ch->in_room != vict->in_room)
+        ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
     spell_drain(reflected ? vict : ch, spell, force, basedamage);
@@ -1410,6 +1416,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
         // Vict was killed by their own reflected spell. Stop processing-- we don't want to calculate drain on a nulled struct.
         return;
       }
+
+      if (!reflected && ch->in_room != vict->in_room)
+        ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
     spell_drain(reflected ? vict : ch, spell, force, basedamage);
