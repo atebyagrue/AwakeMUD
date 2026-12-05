@@ -43,6 +43,8 @@ extern void _char_with_spell_from_room(struct char_data *ch, int spell_num, room
 extern void _char_with_spell_to_room(struct char_data *ch, int spell_num, room_spell_t *room_spell_tracker);
 extern bool handle_player_docwagon_track(struct char_data *ch, char *argument);
 extern void check_quest_destroy(struct char_data *ch, struct obj_data *obj);
+extern int find_sight(struct char_data *ch);
+extern bool ranged_response(struct char_data *ch, struct char_data *vict);
 
 void delete_spirit_or_elemental_from_entry(struct char_data *ch, struct spirit_data *sdata);
 
@@ -1149,6 +1151,68 @@ int resist_spell(struct char_data *ch, int spell, int force, int sub)
            skill, force, successes, successes == 1 ? "" : "s");
   act(rbuf, FALSE, ch, 0, 0, TO_ROLLS);
   return successes;
+}
+
+// Resolve a name to a character the caster can see in another room along a
+// straight, shootable line of sight. Read-only: unlike the ranged-weapon scan,
+// it never breaks or damages doors. Same-room lookups are handled first by
+// get_spell_target_vis().
+static struct char_data *get_char_los_vis(struct char_data *ch, const char *name)
+{
+  char tmpname[MAX_INPUT_LENGTH];
+  char *tmp = tmpname;
+  int number;
+
+  if (!ch || !ch->in_room || !name || !*name)
+    return NULL;
+
+  strlcpy(tmp, name, sizeof(tmpname));
+  if (!(number = get_number(&tmp, sizeof(tmpname))))
+    return NULL; // "0.<name>" (PC lookup) stays same-room-only via get_char_room_vis
+
+  int sight = find_sight(ch);
+
+  for (int dir = 0; dir < NUM_OF_DIRS; dir++) {
+    struct room_data *room = ch->in_room;
+    struct room_data *nextroom = NULL;
+
+    if (!CAN_GO2(room, dir) || IS_SET(EXIT2(room, dir)->exit_info, EX_CANT_SHOOT_THROUGH))
+      continue;
+
+    nextroom = EXIT2(room, dir)->to_room;
+
+    for (int distance = 1; nextroom && distance <= sight; distance++) {
+      int j = 0;
+      for (struct char_data *i = nextroom->people; i; i = i->next_in_room) {
+        if (CAN_SEE(ch, i)
+            && (isname(tmp, get_string_after_color_code_removal(GET_KEYWORDS(i), NULL))
+                || isname(tmp, get_string_after_color_code_removal(GET_NAME(i), NULL))
+                || recog(ch, i, name))) {
+          if (++j == number)
+            return i;
+        }
+      }
+
+      room = nextroom;
+      if (!CAN_GO2(room, dir) || IS_SET(EXIT2(room, dir)->exit_info, EX_CANT_SHOOT_THROUGH))
+        break;
+      nextroom = EXIT2(room, dir)->to_room;
+    }
+  }
+
+  return NULL;
+}
+
+// Try the caster's room first (preserves all same-room behavior), then fall
+// back to line of sight for SINGLE/AREA spells only.
+static struct char_data *get_spell_target_vis(struct char_data *ch, int spell, const char *name)
+{
+  struct char_data *vict = get_char_room_vis(ch, name);
+
+  if (!vict && (spells[spell].target == SINGLE || spells[spell].target == AREA))
+    vict = get_char_los_vis(ch, name);
+
+  return vict;
 }
 
 void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
