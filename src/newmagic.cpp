@@ -1215,6 +1215,24 @@ static struct char_data *get_spell_target_vis(struct char_data *ch, int spell, c
   return vict;
 }
 
+// Cross-room casts need their own feedback: the per-victim reaction stanzas in
+// cast_combat_spell() are anchored on the victim and only reach the victim's
+// room, so the caster and the caster's room would otherwise see nothing on a
+// successful cross-room hit. Mirrors the ranged-weapon TO_CHAR/TO_NOTVICT
+// messages.
+static void send_cross_room_cast_messages(struct char_data *ch, struct char_data *vict, int spell)
+{
+  if (!ch || !vict || ch->in_room == vict->in_room)
+    return;
+
+  char cast_msg[MAX_STRING_LENGTH];
+  snprintf(cast_msg, sizeof(cast_msg), "You cast a %s at $N!", spells[spell].name);
+  act(cast_msg, FALSE, ch, 0, vict, TO_CHAR);
+
+  snprintf(cast_msg, sizeof(cast_msg), "$n casts a %s at $N!", spells[spell].name);
+  act(cast_msg, FALSE, ch, 0, vict, ch->in_veh ? TO_VEH_ROOM : TO_NOTVICT);
+}
+
 void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
 {
   struct char_data *vict = NULL;
@@ -1252,6 +1270,12 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
 
   if (get_ch_in_room(ch)->peaceful) {
     send_to_char("This room just has a peaceful, easy feeling...\r\n", ch);
+    return;
+  }
+
+  // Don't let cross-room casting reach into a peaceful room or apartment.
+  if (ch->in_room != vict->in_room && ROOM_IS_PEACEFUL(get_ch_in_room(vict))) {
+    send_to_char("Nah - leave them in peace.\r\n", ch);
     return;
   }
 
@@ -1299,6 +1323,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
     snprintf(rbuf, sizeof(rbuf), "after spell resist: %d", success);
     act(rbuf, TRUE, ch, NULL, NULL, TO_ROLLS);
     if (success > 0) {
+      if (!reflected)
+        send_cross_room_cast_messages(ch, vict, spell);
+
       int dam = convert_damage(stage(success, basedamage));
       if (GET_MENTAL(vict) - (dam * 100) <= 0) {
         act("$n falls to the floor as ^Rblood^n erupts from every pore on $s head.", TRUE, vict, 0, 0, TO_ROOM);
@@ -1317,13 +1344,15 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
       if (IS_NPC(vict) && !IS_NPC(ch))
         GET_LASTHIT(vict) = GET_IDNUM(ch);
 
-      if (damage(ch, vict, dam, TYPE_MANABOLT_OR_STUNBOLT, PHYSICAL) && (reflected || cast_by_npc)) {
+      bool vict_died = damage(ch, vict, dam, TYPE_MANABOLT_OR_STUNBOLT, PHYSICAL);
+      if (vict_died && (reflected || cast_by_npc)) {
         // Vict was killed by their own reflected spell. Stop processing-- we don't want to calculate drain on a nulled struct.
         // Alternatively, we as an NPC just killed someone: bail out in case we're their quest target. Janky fix.
         return;
       }
 
-      if (!reflected && ch->in_room != vict->in_room)
+      // A lethal hit extracts the victim, so never touch them again on that path.
+      if (!reflected && !vict_died && ch->in_room != vict->in_room)
         ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
@@ -1349,6 +1378,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
     snprintf(rbuf, sizeof(rbuf), "after spell resist: %d", success);
     act(rbuf, TRUE, ch, NULL, NULL, TO_ROLLS);
     if (success > 0) {
+      if (!reflected)
+        send_cross_room_cast_messages(ch, vict, spell);
+
       int dam = convert_damage(stage(success, basedamage));
       if (GET_MENTAL(vict) - (dam * 100) <= 0) {
         act("$n reels as if struck with an invisible haymaker.", TRUE, vict, 0, 0, TO_ROOM);
@@ -1365,12 +1397,14 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
       }
       if (IS_NPC(vict) && !IS_NPC(ch))
         GET_LASTHIT(vict) = GET_IDNUM(ch);
-      if (damage(ch, vict, dam, TYPE_MANABOLT_OR_STUNBOLT, MENTAL) && (reflected || cast_by_npc)) {
+      bool vict_died = damage(ch, vict, dam, TYPE_MANABOLT_OR_STUNBOLT, MENTAL);
+      if (vict_died && (reflected || cast_by_npc)) {
         // Vict was killed by their own reflected spell. Stop processing-- we don't want to calculate drain on a nulled struct.
         return;
       }
 
-      if (!reflected && ch->in_room != vict->in_room)
+      // A lethal hit extracts the victim, so never touch them again on that path.
+      if (!reflected && !vict_died && ch->in_room != vict->in_room)
         ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
@@ -1396,6 +1430,9 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
     snprintf(rbuf, sizeof(rbuf), "after spell resist: %d", success);
     act(rbuf, TRUE, ch, NULL, NULL, TO_ROLLS);
     if (success > 0) {
+      if (!reflected)
+        send_cross_room_cast_messages(ch, vict, spell);
+
       int dam = convert_damage(stage(success, basedamage));
       if (GET_MENTAL(vict) - (dam * 100) <= 0) {
         act("$n screams loudly as $s body is torn asunder by magic.", FALSE, vict, 0, 0, TO_ROOM);
@@ -1412,12 +1449,14 @@ void cast_combat_spell(struct char_data *ch, int spell, int force, char *arg)
       }
       if (IS_NPC(vict) && !IS_NPC(ch))
         GET_LASTHIT(vict) = GET_IDNUM(ch);
-      if (damage(ch, vict, dam, TYPE_POWERBOLT, PHYSICAL) && (reflected || cast_by_npc)) {
+      bool vict_died = damage(ch, vict, dam, TYPE_POWERBOLT, PHYSICAL);
+      if (vict_died && (reflected || cast_by_npc)) {
         // Vict was killed by their own reflected spell. Stop processing-- we don't want to calculate drain on a nulled struct.
         return;
       }
 
-      if (!reflected && ch->in_room != vict->in_room)
+      // A lethal hit extracts the victim, so never touch them again on that path.
+      if (!reflected && !vict_died && ch->in_room != vict->in_room)
         ranged_response(ch, vict);
     } else
       send_to_char(FAILED_CAST, reflected ? vict : ch);
@@ -3000,6 +3039,11 @@ void cast_manipulation_spell(struct char_data *ch, int spell, int force, char *a
         vict = get_spell_target_vis(ch, spell, buf1);
       if (ch == vict) {
         send_to_char("You can't target yourself with a damaging manipulation spell!\r\n", ch);
+        return;
+      }
+      // Don't let cross-room casting reach into a peaceful room or apartment.
+      if (vict && ch->in_room != vict->in_room && ROOM_IS_PEACEFUL(get_ch_in_room(vict))) {
+        send_to_char("Nah - leave them in peace.\r\n", ch);
         return;
       }
       break;
