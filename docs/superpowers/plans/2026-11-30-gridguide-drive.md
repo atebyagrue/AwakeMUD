@@ -22,7 +22,7 @@
 - No DB schema changes.
 - Build and test through the repo's Docker workflow. Do not install host packages.
 - Commit after each task. Do not push or open a PR without human approval.
-- Known reserved-word effect: a favorite literally named `drive` can no longer be reached as `GRIDGUIDE drive`; `d` now abbreviates `drive`, while `del`/`delete` still work.
+- Match the keyword exactly with `!str_cmp(arg, "drive")`; do not accept abbreviations. (Superseded the earlier `is_abbrev` choice after review.) `GRIDGUIDE d <favorite>` must continue to abbreviate `DELETE`, and favorites beginning with `d`/`dr`/`dri`/`driv` must remain reachable. The only reserved word is a favorite literally named `drive`.
 
 ## Review Focus
 

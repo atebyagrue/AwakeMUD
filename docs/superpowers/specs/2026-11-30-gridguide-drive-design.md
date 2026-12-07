@@ -52,6 +52,9 @@ holding the remainder.
 1. The existing `STOP` branch runs first, unchanged.
 2. New `DRIVE` branch immediately after `STOP`, before the `!*buf2`
    named-destination branch:
+   - Match the keyword exactly with `!str_cmp(arg, "drive")`. Do not accept
+     abbreviations: `GRIDGUIDE d <favorite>` must remain `DELETE`, and favorite
+     names beginning with `d`/`dr`/`dri`/`driv` must remain reachable.
    - Apply the same moving-vehicle control guard as the named path: if
      `veh->cspeed > SPEED_IDLE` and the character is not piloting or remote
      rigging, print "You don't have control over the vehicle." and return.

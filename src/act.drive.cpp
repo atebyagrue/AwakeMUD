@@ -1822,7 +1822,7 @@ ACMD(do_gridguide)
     return;
   }
 
-  if (is_abbrev(arg, "drive")) {
+  if (!str_cmp(arg, "drive")) {
     if (veh->cspeed > SPEED_IDLE && !(AFF_FLAGGED(ch, AFF_PILOT) || PLR_FLAGGED(ch, PLR_REMOTE))) {
       send_to_char("You don't have control over the vehicle.\r\n", ch);
       return;
