@@ -1,0 +1,339 @@
+# Building Your First Zone: A Beginner's Guide
+
+This guide walks you through building a zone in AwakeMUD with the in-game OLC (online creation) tools, from an empty number range to a finished area that's ready for review. It assumes you can log in as a builder and have never built anything before.
+
+For full details on each editor's menu options, see the reference pages next to this one:
+
+- [redit.md](redit.md): rooms, exits, room flags, jackpoints
+- [medit.md](medit.md): mobs (NPCs)
+- [iedit.md](iedit.md): items
+
+---
+
+## 1. Key ideas
+
+**Zone.** A zone is a numbered block of content. Zone `N` owns every vnum from `N*100` up to its **top** (by default `N*100 + 99`). For example, zone 100 owns vnums 10000–10099.
+
+**Vnum (virtual number).** This is the ID of a room, mob, item, vehicle, shop, quest, or Matrix host. Each type has its own numbering, so room 10005, mob 10005, and item 10005 can all exist together. Builders usually use that on purpose: mob 10005 is the bartender who stands in room 10005.
+
+**Prototype vs. instance.** When you edit a mob or item, you're editing its *prototype*, which works like a template. Nothing appears in the world until something *loads* an instance of it. That's what zone commands do.
+
+**Zone commands (resets).** Each zone has an ordered list of commands like "load mob 10002 into room 10002" or "give item 10001 to that mob." The list runs when the game boots and again every time the zone **resets**. Rooms and exits are permanent, but mobs and items in your zone only show up because a zone command put them there.
+
+**Where it's stored.** OLC writes plain-text files under `lib/world/`:
+
+| Content  | File                         | Editor   |
+|----------|------------------------------|----------|
+| Zone data & commands | `lib/world/zon/N.zon` | `zedit` |
+| Rooms    | `lib/world/wld/N.wld`        | `redit`  |
+| Mobs     | `lib/world/mob/N.mob`        | `medit`  |
+| Items    | `lib/world/obj/N.obj`        | `iedit`  |
+| Shops    | `lib/world/shp/N.shp`        | `shedit` |
+| Quests   | `lib/world/qst/N.qst`        | `qedit`  |
+| Vehicles | `lib/world/veh/N.veh`        | `vedit`  |
+| Matrix hosts / IC | `lib/world/mtx/N.mtx` | `hedit` / `icedit` |
+
+Each folder also has an `index` file listing which zone files to load. OLC keeps both the data files and the index files up to date, so you shouldn't hand-edit any of them on a running game.
+
+---
+
+## 2. Before you start: access
+
+You need three things:
+
+1. **Builder level (2) or higher.** All the OLC commands (`redit`, `medit`, `iedit`, `zedit`, `dig`, `zreset`, and so on) require it.
+2. **The OLC flag on your character.** Without it you'll see a "you need OLC" message. Staff set it for you.
+3. **Editor rights on your zone.** Each zone has up to five editor ID slots. Only someone at level 8 (VP) or higher can add you, and admins can edit any zone.
+
+Also, a **new zone** can only be *created* by level 6 (Executive) or higher. As a beginner, you'll normally ask staff to create your zone and add you as an editor. Then you build inside it.
+
+If every OLC command answers "OLC has been disabled," a level 7+ staff member has turned OLC off globally with the `olc` command.
+
+> **Tip:** Build on the **build port**, not the live game. The build port is the binary compiled with `-DIS_BUILDPORT`; see `src/Makefile`. Zones that aren't approved can't be reached by players anyway, but the build port is where builders are expected to work.
+
+---
+
+## 3. Pick your zone and switch to it
+
+Most OLC commands act on your **current zone**:
+
+```
+zone            -> shows your current zone number
+zswitch 250     -> makes zone 250 your current zone (you must be one of its editors)
+```
+
+Running `redit <vnum>` also switches your current zone to the zone that vnum belongs to.
+
+To see which zone numbers exist, use `show zones`. When you pick a number for a new zone, remember that the space between two zones limits how big the lower one can grow. If you're the last zone, `top` can go up to `N*100 + 499`. Otherwise it must stay below the next zone's first vnum.
+
+---
+
+## 4. Create (or review) the zone record
+
+With your current zone set, type:
+
+```
+zedit
+```
+
+If the zone doesn't exist yet and you're allowed to create it, the game asks "Create it?" Otherwise it asks "Edit it?" Answer `y` to get the zone data menu:
+
+| Option | Field | What it means |
+|---|---|---|
+| 1 | **Name** | The zone's display name. Keep it descriptive: `Redmond: The Barrens Stuffer Shack`. |
+| 2 | **Top of zone** | The highest vnum this zone owns. Defaults to `N*100+99`. |
+| 3 | **Lifespan** | Minutes between resets (0–1440). 15–30 is typical for a populated area. |
+| 4 | **Reset mode** | *Don't reset*, *Reset only if no PCs are in the zone*, or *Always reset*. "No PCs" is the safe default, because it avoids mobs appearing in front of players. |
+| 5 | **Security** | Matrix security rating used for the area. |
+| 6 | **Jurisdiction** | Seattle, Portland, Caribbean, Ocean, or CAS. Never pick "Secret". |
+| 9 | **Is PGHQ** | Only for player-group headquarters zones. Leave it at *no*. |
+| D | **Default Background Count** | The magical background (aura type and force) that **new rooms** in this zone start with. Set it *before* you dig if the whole area is, say, a toxic wasteland. Existing rooms don't change. |
+| 7, 8, A, L | Editors / Restricted / Approved / Locked | Staff-only fields. You won't see them, or you can't change them. |
+
+Press `q`, then `y` to save. The zone is written to `lib/world/zon/N.zon` right away.
+
+---
+
+## 5. Plan your map first
+
+Before typing anything, sketch your area on paper or in a text file:
+
+```
+        [10003 Back Office]
+              |
+[10001 Alley]-[10002 Bar Floor]-[10004 Kitchen]
+              |
+        [10000 Street Entrance]  <-- connects to existing zone
+```
+
+Write down:
+
+- **Room vnums.** Number them in a sensible order; your first room is `N*100`.
+- **Which existing room your zone connects to.** You'll need its vnum and editor access to *that* zone too, or a staff member to make the link. Leave this until the end (see section 11).
+- **Mobs and items** you'll need, with planned vnums.
+
+---
+
+## 6. Build rooms
+
+### Fast way: `dig`
+
+Stand in a room you can edit and type:
+
+```
+dig <direction> <new vnum> [optional room name]
+```
+
+For example, `dig north 10001 A Grimy Alley` does two things at once:
+
+- creates room 10001 (if it doesn't exist yet) and saves it, and
+- makes a **two-way** exit: north from where you stand, and south from 10001 back to you.
+
+Related commands:
+
+- `oneway <direction> <vnum>`: makes an exit only in one direction.
+- `undig <direction>`: removes the exit in that direction.
+- `rclone <old vnum> <new vnum>`: copies an existing room into a new vnum. Handy for stretches of similar corridor.
+
+Then `goto 10001` to walk in and keep digging.
+
+### Writing the room: `redit`
+
+`redit` alone edits the room you're standing in; `redit <vnum>` edits (or creates) that vnum. The important fields are:
+
+- **1) Room Name**: a short title, e.g. `A Grimy Alley`.
+- **2) Room Desc**: what `look` shows. Type it into the text editor that opens, then end with `@` on a blank line.
+- **3) Night Desc**: optional; replaces the description at night.
+- **4) Room Flags**: `INDOORS` for interiors, `ROAD` where cars can drive, `GARAGE`, `STORAGE`, `PEACEFUL` (use sparingly), and so on. The full list is in [redit.md](redit.md#room-flags), and some flags are marked "do not set."
+- **6–f) Exits**: edit an exit's description, add a door (with a key vnum, a lock rating, and a hidden rating), and so on.
+- **h) Light Level**, **i) Smoke**, **k) Background Count**: set these to match the setting.
+- **l) Extra Descriptions**: hidden details players can `look` at. Hint at the keywords in the main description.
+
+Quit with `q` and save. Rooms are written to `lib/world/wld/N.wld` right away.
+
+> **Common mistake:** In the exit editor, if you decide you *don't* want the exit, leave with **"Purge exit"**. Otherwise you end up with an exit leading to "A Bright Light."
+
+Use `rlist <first> <last>` to see every room you've made, e.g. `rlist 10000 10099`.
+
+---
+
+## 7. Create mobs and items
+
+### Mobs: `medit <vnum>`
+
+`medit 10002` asks whether to create mob 10002. Fill in the keywords, the short description ("a tired bartender"), the long description (the line shown in the room), the full description, its attributes and skills, and its flags (e.g. `SENTINEL` so it stays put, `AGGRESSIVE` for hostile NPCs). See [medit.md](medit.md) for every field.
+
+Other mob commands:
+
+- `mclone <old> <new>`: copies an existing mob.
+- `mlist <first> <last>`: lists your mobs.
+
+### Items: `iedit <vnum>`
+
+`iedit 10001` creates an item. Choose its **type** first (weapon, armor, container, drink, key...), because the type decides which value fields appear. See [iedit.md](iedit.md).
+
+Other item commands:
+
+- `iclone <old> <new>`: copies an existing item.
+- `ilist <first> <last>`: lists your items.
+
+To test a prototype on the spot, use `wizload mob <vnum>` or `wizload obj <vnum>`. Clean up with `purge`.
+
+Shops (`shedit`), quests (`qedit`, Fixer level and up), vehicles (`vedit`), and Matrix hosts (`hedit`/`icedit`) are built the same way: create the prototype first, then hook it up.
+
+---
+
+## 8. Populate the zone with zone commands
+
+This step makes your mobs and items actually appear. Making the mob prototype is not enough; you also need a zone command to load it.
+
+```
+zlist           -> show your zone's command list, numbered from 0
+zedit add       -> add a new command at the end
+zedit <n>       -> edit command n
+zedit insert <n>-> insert a new command before command n
+```
+
+Each command has a **Type**, a **Conditional**, and type-specific arguments.
+
+### Command types
+
+| Menu key | Type | What it does |
+|---|---|---|
+| 1 | **MOB** (`M`) | Loads a mob into a room. Option 6 can load several at once. |
+| 2 | **OBJECT** (`O`) | Loads an item on the floor of a room. |
+| 3 | **PUT** (`P`) | Puts an item inside a container item that's already loaded. |
+| 4 | **EQUIP** (`E`) | Equips an item on the **last mob loaded**, in a chosen wear slot. |
+| 5 | **GIVE** (`G`) | Puts an item in the **last mob loaded**'s inventory. |
+| 6 | **REMOVE** (`R`) | Removes an item from a room. |
+| 7 | **DOOR** (`D`) | Sets a door to open, closed, or closed-and-locked. |
+| 8 | **GIVE NUMBER** (`N`) | Gives the last mob several copies of an item. |
+| 9 | **CYBER/BIOWARE** (`C`) | Installs 'ware into the last mob loaded. |
+| 0 | **VEHICLE** (`V`) | Loads a vehicle into a room. |
+| A | **DRIVER/PASSENGER** (`S`) | Loads a mob into the **last vehicle loaded**. |
+| B | **UPGRADE** (`U`) | Mounts an item on the last vehicle. |
+| C | **CARRIED** (`C` in menu, `I` in file) | Puts cargo into the last vehicle. |
+| D | **HOST** (`H`) | Loads an item into a Matrix host. |
+| n | **NOTHING** | Turns the command into a no-op. Use this to "delete" a command you no longer want. |
+
+### The conditional ("Always" vs. "If Last")
+
+- **Always:** the command runs every reset.
+- **If Last:** the command runs only if the command right before it ran.
+
+Set the gear commands that follow a mob to **If Last**. Then, if the mob doesn't load (because it's already at its limit), its gear doesn't load either and pile up somewhere.
+
+### The "Maximum number" field
+
+This field decides whether a reset loads another copy:
+
+| Value | Meaning |
+|---|---|
+| `-1` | No limit: loads every reset. **Avoid this for items**, because they pile up. |
+| `0` | "Once at boot." On this codebase it's treated as **max 1 in that room**. |
+| positive `X` | Loads until there are `X` in the **whole game**. |
+| negative `-X` | Room limit: no more than `X-1` in that room (or container/inventory). `-2` means "max 1 here," `-3` means "max 2 here." |
+
+For a typical NPC that should always be there, use `-2` (one in that room).
+
+### Worked example
+
+A bartender in room 10002 holding a shotgun and wearing a vest, plus a locked back-office door:
+
+```
+ 0) MOB    Always    mob 10002 (a tired bartender)   max -2  in room 10002
+ 1) EQUIP  If Last   obj 10010 (an armored vest)     max -2  at BODY
+ 2) GIVE   If Last   obj 10011 (a sawn-off shotgun)  max -2
+ 3) DOOR   Always    room 10002, north, closed and locked
+```
+
+To build it:
+
+1. `zedit add`, press `1` for Type, choose `1` (MOB). Set `3` to mob 10002, `4` to max `-2`, and `5` to room 10002. Then `q` and `y`.
+2. `zedit add`, Type `4` (EQUIP), Conditional `2` (If Last). Set the object, max, and wear position. Save.
+3. `zedit add`, Type `5` (GIVE), If Last. Set the object and max. Save.
+4. `zedit add`, Type `7` (DOOR). Set the direction, room, and state. Save.
+
+Each saved command is written to `N.zon` right away.
+
+> **Order matters.** EQUIP, GIVE, GIVE NUMBER, and CYBER always apply to the most recently loaded mob, and PUT looks for an already-loaded copy of the container. So always list the "parent" (mob, container, or vehicle) *directly before* its children.
+
+---
+
+## 9. Test it
+
+```
+zreset <zone number>    -> run your zone's command list right now
+zreset .                -> reset the zone you're standing in
+```
+
+You can only `zreset` the zone you've `zswitch`ed to (admins can reset any zone).
+
+Then walk the whole area and check:
+
+- [ ] Every room has a real name and description, not "An unfinished room."
+- [ ] Every exit leads where it should, and the return exit exists. `dig` does this for you; `oneway` doesn't.
+- [ ] No exits lead to "A Bright Light."
+- [ ] Mobs appear where they should, with their gear.
+- [ ] Running `zreset` several times doesn't stack duplicate mobs or items. If it does, fix the "Maximum number" values.
+- [ ] Doors open, close, and lock as intended, and keys work.
+- [ ] Flags make sense: `INDOORS` inside, `ROAD` only where cars belong.
+
+Then run the built-in checker:
+
+```
+audit <zone number>
+```
+
+`audit` scans your rooms, mobs, items, quests, shops, vehicles, hosts, IC, and zone commands for common problems. Anything it flags needs a second look, though not every flag is a real problem. A clean audit doesn't prove the zone is perfect, either.
+
+---
+
+## 10. Submit it for review
+
+When you're done, stand **anywhere inside your zone** and type:
+
+```
+audit submit confirm
+```
+
+This **removes every editor ID from the zone**, including yours, and notifies staff that it's ready for review. You won't be able to edit it until staff give you access again, so finish everything first.
+
+---
+
+## 11. Connecting and approval (staff side)
+
+These steps are done by staff, but it helps to know about them:
+
+- **Approved for Player Use** (zone field `A`, level 4+): until a zone is approved, the game treats it as unconnected. Mortals can't use some travel shortcuts into it, and money and items from unapproved zones are restricted.
+- **Linking the zone into the world.** Someone with edit access to the *neighbouring* zone adds the exit from the existing world into your entrance room.
+- **Editing Restricted to 9+** (zone field `8`): locks a finished zone so only admins can change it.
+
+---
+
+## Quick reference
+
+| Task | Command |
+|---|---|
+| Show / change current zone | `zone`, `zswitch <zone>` |
+| Zone settings | `zedit` |
+| Zone commands | `zlist`, `zedit add`, `zedit <n>`, `zedit insert <n>` |
+| Make a room + two-way exit | `dig <dir> <vnum> [name]` |
+| One-way exit / remove exit | `oneway <dir> <vnum>`, `undig <dir>` |
+| Edit a room | `redit [vnum]` |
+| Copy a room / mob / item | `rclone`, `mclone`, `iclone <old> <new>` |
+| Edit a mob / item / vehicle | `medit`, `iedit`, `vedit <vnum>` |
+| List rooms / mobs / items | `rlist`, `mlist`, `ilist <first> <last>` |
+| Spawn a prototype to test | `wizload mob\|obj <vnum>` |
+| Go somewhere | `goto <room vnum>` |
+| Re-run zone commands | `zreset <zone>` or `zreset .` |
+| Check for problems | `audit <zone>` |
+| Hand in for review | `audit submit confirm` (stand in the zone) |
+
+## Beginner tips
+
+- **Save often.** Each editor saves when you quit it and answer `y`. If you answer `n`, your changes are thrown away.
+- **Use your vnums in order.** Keep rooms, mobs, and items in sensible ranges so `rlist`, `mlist`, and `ilist` stay readable.
+- **Clone instead of starting from scratch.** Find a similar mob or item in an existing zone and `mclone` or `iclone` it into your range, then change it.
+- **Write for every reader.** Many players use screen readers, so put the important information in the text itself, not only in ASCII art or colour.
+- **Use colour codes with restraint.** Codes like `^W`, `^c`, and `^n` (reset) work in descriptions. Always close a colour with `^n`.
