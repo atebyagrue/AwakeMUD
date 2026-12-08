@@ -78,7 +78,7 @@ If a building command refuses to run, check these in order.
 | `redit [vnum]` | Rooms | No vnum means the room you're standing in. See [redit.md](redit.md). |
 | `medit <vnum>` | Mobs (NPCs) | See [medit.md](medit.md). |
 | `iedit <vnum>` | Items | See [iedit.md](iedit.md). |
-| `zedit` | Zone settings and zone commands | See sections 5 and 9. |
+| `zedit` | Zone settings and zone commands | See sections 6 and 10. |
 | `sedit <vnum>` | Shops | |
 | `vedit <vnum>` | Vehicles | |
 | `qedit <vnum>` | Quests | Level 4 (Fixer) and above. |
@@ -111,7 +111,67 @@ Descriptions open a text editor instead of a one-line prompt.
 
 ---
 
-## 4. Pick your zone and switch to it
+## 4. Flags (bitvectors)
+
+Many settings are simple on/off switches called **flags**. A room is either `INDOORS` or it isn't; a mob is either `SENTINEL` or it isn't. Each group of flags is stored as a **bitvector**: one long number where every bit (binary digit) is one flag, 1 for on and 0 for off. Each group can hold up to 127 flags.
+
+### Where you'll meet them
+
+| Editor | Flag groups |
+|---|---|
+| `redit` | Room flags (option 4) |
+| `medit` | Mob flags and affect flags |
+| `iedit` | Extra flags, wear flags and affect flags |
+| `vedit`, `sedit`, `icedit` | Vehicle flags, shop flags and IC options |
+
+What each room flag does is listed in [redit.md](redit.md#room-flags), and mob flags are in [medit.md](medit.md#mob-flags).
+
+### Turning flags on and off
+
+When you pick a flag option, the editor lists every flag with a number and shows what's **Currently set**.
+
+1. Type a flag's number to **switch it**: on if it was off, off if it was on.
+2. The list appears again with the change. Keep typing numbers to set more flags.
+3. Type `0` to go back to the main menu.
+
+Some flags are marked **[don't set]**, because the game sets or uses them itself. Leave those alone. A few need a higher staff level; for example, helipad and runway room flags.
+
+> **Room flags are listed alphabetically.** In `redit`, the numbers in the flag menu are positions in an alphabetical list, not the flag's position in the bitvector. Old and internal-only room flags (such as `DARK`, `LOW_LIGHT`, `DEATH` and `TUNNEL`) are hidden from the menu. For darkness, use the room's **Light Level** option instead. In `medit` and `iedit`, flags are listed in bitvector order, so menu number 1 is bit 0, number 2 is bit 1, and so on.
+
+### How flags look in the files
+
+OLC saves each bitvector as a string of 1s and 0s:
+
+- **Read it right to left.** The rightmost digit is flag 0, the next one to the left is flag 1, and so on.
+- **Leading zeros are dropped,** so the string is only as long as the highest flag that's on.
+- **`0` on its own** means no flags are set.
+
+The flag names, in bitvector order, are in [src/constants.cpp](../../src/constants.cpp): `room_bits` (rooms), `action_bits` (mob flags), `affected_bits` (affect flags), `extra_bits` (item extra flags) and `wear_bits` (wear flags).
+
+**Examples from the world files:**
+
+| In the file | Bits that are on | Meaning |
+|---|---|---|
+| Room: `Flags: 1000` | 3 | `INDOORS` |
+| Mob: `MobFlags: 1010` | 1 and 3 | `SENTINEL` and `ISNPC` |
+| Item: `WearFlags: 1000000000000000001` | 0 and 18 | `TAKE` and `BACK`: it can be picked up and worn on the back, like the rucksack #25586 |
+
+To decode one yourself, number the digits from the right starting at 0, note which positions hold a 1, and look those positions up in the matching list.
+
+> **Use OLC to change flags.** Editing the files by hand only works while the game is stopped, because the game overwrites them the next time anyone saves that zone in OLC. A typo in a flag string silently turns on the wrong flag.
+
+### For coders: adding a new flag
+
+Files store flag *positions*, not names, so a new flag must always go at the **end** of its group:
+
+1. In [src/awake.hpp](../../src/awake.hpp), give the new flag the next unused number and raise the group's count by one (for example `ROOM_MAX` or `MOB_MAX`).
+2. In [src/constants.cpp](../../src/constants.cpp), add its name at the end of the matching list, just before `MAX_FLAG_MARKER`. Room flags also need a line added to `room_flag_explanations`.
+
+If you insert a flag in the middle or reorder a list, every flag after it shifts by one, and every room, mob or item already saved with those flags silently changes meaning.
+
+---
+
+## 5. Pick your zone and switch to it
 
 Most OLC commands act on your **current zone**:
 
@@ -126,7 +186,7 @@ To see which zone numbers exist, use `show zones`. When you pick a number for a 
 
 ---
 
-## 5. Create (or review) the zone record
+## 6. Create (or review) the zone record
 
 With your current zone set, type:
 
@@ -152,7 +212,7 @@ Press `q`, then `y` to save. The zone is written to `lib/world/zon/N.zon` right 
 
 ---
 
-## 6. Plan your map first
+## 7. Plan your map first
 
 Before typing anything, sketch your area on paper or in a text file:
 
@@ -167,12 +227,12 @@ Before typing anything, sketch your area on paper or in a text file:
 Write down:
 
 - **Room vnums.** Number them in a sensible order; your first room is `N*100`.
-- **Which existing room your zone connects to.** You'll need its vnum and editor access to *that* zone too, or a staff member to make the link. Leave this until the end (see section 12).
+- **Which existing room your zone connects to.** You'll need its vnum and editor access to *that* zone too, or a staff member to make the link. Leave this until the end (see section 13).
 - **Mobs and items** you'll need, with planned vnums.
 
 ---
 
-## 7. Build rooms
+## 8. Build rooms
 
 ### Fast way: `dig`
 
@@ -215,7 +275,7 @@ Use `rlist <first> <last>` to see every room you've made, e.g. `rlist 10000 1009
 
 ---
 
-## 8. Create mobs and items
+## 9. Create mobs and items
 
 ### Mobs: `medit <vnum>`
 
@@ -241,7 +301,7 @@ Shops (`sedit`), quests (`qedit`, Fixer level and up), vehicles (`vedit`), and M
 
 ---
 
-## 9. Populate the zone with zone commands
+## 10. Populate the zone with zone commands
 
 This step makes your mobs and items actually appear. Making the mob prototype is not enough; you also need a zone command to load it.
 
@@ -318,7 +378,7 @@ Each saved command is written to `N.zon` right away.
 
 ---
 
-## 10. Test it
+## 11. Test it
 
 ```
 zreset <zone number>    -> run your zone's command list right now
@@ -347,7 +407,7 @@ audit <zone number>
 
 ---
 
-## 11. Submit it for review
+## 12. Submit it for review
 
 When you're done, stand **anywhere inside your zone** and type:
 
@@ -359,7 +419,7 @@ This **removes every editor ID from the zone**, including yours, and notifies st
 
 ---
 
-## 12. Connecting and approval (staff side)
+## 13. Connecting and approval (staff side)
 
 These steps are done by staff, but it helps to know about them:
 
