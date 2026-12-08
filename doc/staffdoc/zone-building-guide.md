@@ -28,7 +28,7 @@ For full details on each editor's menu options, see the reference pages next to 
 | Rooms    | `lib/world/wld/N.wld`        | `redit`  |
 | Mobs     | `lib/world/mob/N.mob`        | `medit`  |
 | Items    | `lib/world/obj/N.obj`        | `iedit`  |
-| Shops    | `lib/world/shp/N.shp`        | `shedit` |
+| Shops    | `lib/world/shp/N.shp`        | `sedit` |
 | Quests   | `lib/world/qst/N.qst`        | `qedit`  |
 | Vehicles | `lib/world/veh/N.veh`        | `vedit`  |
 | Matrix hosts / IC | `lib/world/mtx/N.mtx` | `hedit` / `icedit` |
@@ -42,18 +42,76 @@ Each folder also has an `index` file listing which zone files to load. OLC keeps
 You need three things:
 
 1. **Builder level (2) or higher.** All the OLC commands (`redit`, `medit`, `iedit`, `zedit`, `dig`, `zreset`, and so on) require it.
-2. **The OLC flag on your character.** Without it you'll see a "you need OLC" message. Staff set it for you.
+2. **The OLC flag on your character.** Without it you'll see a "you need OLC" message. Staff set it for you (see section 3).
 3. **Editor rights on your zone.** Each zone has up to five editor ID slots. Only someone at level 8 (VP) or higher can add you, and admins can edit any zone.
 
 Also, a **new zone** can only be *created* by level 6 (Executive) or higher. As a beginner, you'll normally ask staff to create your zone and add you as an editor. Then you build inside it.
-
-If every OLC command answers "OLC has been disabled," a level 7+ staff member has turned OLC off globally with the `olc` command.
 
 > **Tip:** Build on the **build port**, not the live game. The build port is the binary compiled with `-DIS_BUILDPORT`; see `src/Makefile`. Zones that aren't approved can't be reached by players anyway, but the build port is where builders are expected to work.
 
 ---
 
-## 3. Pick your zone and switch to it
+## 3. Using OLC
+
+OLC (online creation) is the set of building tools inside the game. There's no separate program: you log in to the game and type editor commands, and each one opens a menu.
+
+### Getting OLC working
+
+If a building command refuses to run, check these in order.
+
+1. **Is OLC switched on for the whole game?** It's on when the game starts. It's off for a moment during a copyover, and the game turns it off by itself if it runs out of memory. If you see "OLC has been disabled," someone at level 7 or above types `olc` to turn it back on.
+
+   > **Careful:** `olc` switches OLC to the opposite state each time. If you type it while OLC is already on, you turn it *off* for everyone. Only use it after you've seen the "disabled" message.
+
+2. **Does your character have the OLC flag?** Without it, building commands say you need OLC. An admin (level 9 or above) sets it with:
+   ```
+   set <character> olc on
+   ```
+   This works on your own character too. Promoting someone with `advance` does **not** set the flag, so new staff usually need this step. Level-10 characters don't need the flag.
+
+3. **Are you an editor of the zone?** Levels 9 and 10 can edit any zone. Everyone else must be listed in the zone's editors. A level-8+ staff member adds you in `zedit` (option 7, "Editors"), using your character's ID number. `stat <character>` shows the ID number as "IDNum".
+
+### The editors
+
+| Command | Edits | Notes |
+|---|---|---|
+| `redit [vnum]` | Rooms | No vnum means the room you're standing in. See [redit.md](redit.md). |
+| `medit <vnum>` | Mobs (NPCs) | See [medit.md](medit.md). |
+| `iedit <vnum>` | Items | See [iedit.md](iedit.md). |
+| `zedit` | Zone settings and zone commands | See sections 5 and 9. |
+| `sedit <vnum>` | Shops | |
+| `vedit <vnum>` | Vehicles | |
+| `qedit <vnum>` | Quests | Level 4 (Fixer) and above. |
+| `hedit <vnum>`, `icedit <vnum>` | Matrix hosts and IC | |
+| `houseedit` | Apartments and apartment complexes | |
+| `helpedit <topic>` | Help topics shown by `help` | Level 9 (Admin) and above. |
+
+If you give a vnum that doesn't exist yet, the editor asks whether to create it. The vnum must fall inside a zone you can edit.
+
+### How the menus work
+
+- **Choosing options:** each menu lists numbered or lettered options. Type the number or letter and press Enter, then answer the prompt that follows.
+- **Leaving:** type `q` to quit. The editor asks "Do you wish to save any changes?" Answer `y` to save or `n` to throw your changes away.
+- **Saving:** saving writes straight to the files in `lib/world/` and takes effect in the game at once. There's no undo, so if you're experimenting, `rclone`, `mclone` or `iclone` the original first and work on the copy.
+
+### Writing long text
+
+Descriptions open a text editor instead of a one-line prompt.
+
+- Type your text over as many lines as you like.
+- Put `@` on a line by itself to finish and keep the text.
+- Type `$abort` on a line by itself to cancel and keep the old text.
+- Colour codes such as `^W` (white) and `^n` (back to normal) work in names and descriptions. Close every colour with `^n`.
+
+### While you're in an editor
+
+- **You leave the room.** The game takes you out of the world while you edit and puts you back when you quit.
+- **You miss messages.** You won't see room messages or channels, and players who try to send you a tell are told you're editing. Look at your tells and channel history afterwards.
+- **Finish before a copyover.** The game turns OLC off during a copyover, so save and quit before one starts.
+
+---
+
+## 4. Pick your zone and switch to it
 
 Most OLC commands act on your **current zone**:
 
@@ -68,7 +126,7 @@ To see which zone numbers exist, use `show zones`. When you pick a number for a 
 
 ---
 
-## 4. Create (or review) the zone record
+## 5. Create (or review) the zone record
 
 With your current zone set, type:
 
@@ -94,7 +152,7 @@ Press `q`, then `y` to save. The zone is written to `lib/world/zon/N.zon` right 
 
 ---
 
-## 5. Plan your map first
+## 6. Plan your map first
 
 Before typing anything, sketch your area on paper or in a text file:
 
@@ -109,12 +167,12 @@ Before typing anything, sketch your area on paper or in a text file:
 Write down:
 
 - **Room vnums.** Number them in a sensible order; your first room is `N*100`.
-- **Which existing room your zone connects to.** You'll need its vnum and editor access to *that* zone too, or a staff member to make the link. Leave this until the end (see section 11).
+- **Which existing room your zone connects to.** You'll need its vnum and editor access to *that* zone too, or a staff member to make the link. Leave this until the end (see section 12).
 - **Mobs and items** you'll need, with planned vnums.
 
 ---
 
-## 6. Build rooms
+## 7. Build rooms
 
 ### Fast way: `dig`
 
@@ -157,7 +215,7 @@ Use `rlist <first> <last>` to see every room you've made, e.g. `rlist 10000 1009
 
 ---
 
-## 7. Create mobs and items
+## 8. Create mobs and items
 
 ### Mobs: `medit <vnum>`
 
@@ -179,11 +237,11 @@ Other item commands:
 
 To test a prototype on the spot, use `wizload mob <vnum>` or `wizload obj <vnum>`. Clean up with `purge`.
 
-Shops (`shedit`), quests (`qedit`, Fixer level and up), vehicles (`vedit`), and Matrix hosts (`hedit`/`icedit`) are built the same way: create the prototype first, then hook it up.
+Shops (`sedit`), quests (`qedit`, Fixer level and up), vehicles (`vedit`), and Matrix hosts (`hedit`/`icedit`) are built the same way: create the prototype first, then hook it up.
 
 ---
 
-## 8. Populate the zone with zone commands
+## 9. Populate the zone with zone commands
 
 This step makes your mobs and items actually appear. Making the mob prototype is not enough; you also need a zone command to load it.
 
@@ -260,7 +318,7 @@ Each saved command is written to `N.zon` right away.
 
 ---
 
-## 9. Test it
+## 10. Test it
 
 ```
 zreset <zone number>    -> run your zone's command list right now
@@ -289,7 +347,7 @@ audit <zone number>
 
 ---
 
-## 10. Submit it for review
+## 11. Submit it for review
 
 When you're done, stand **anywhere inside your zone** and type:
 
@@ -301,7 +359,7 @@ This **removes every editor ID from the zone**, including yours, and notifies st
 
 ---
 
-## 11. Connecting and approval (staff side)
+## 12. Connecting and approval (staff side)
 
 These steps are done by staff, but it helps to know about them:
 
@@ -315,6 +373,8 @@ These steps are done by staff, but it helps to know about them:
 
 | Task | Command |
 |---|---|
+| Let a character build (admin) | `set <character> olc on` |
+| Turn OLC back on for everyone (level 7+) | `olc`, only after seeing "OLC has been disabled" |
 | Show / change current zone | `zone`, `zswitch <zone>` |
 | Zone settings | `zedit` |
 | Zone commands | `zlist`, `zedit add`, `zedit <n>`, `zedit insert <n>` |
