@@ -1,8 +1,34 @@
 # TODO
 
+## Setup
+### President User
+- You can do so in game (max 9)
+	- `advance <name> 10`
+- shell into the db container
+	- `docker-compose exec db mysql -u root -p AwakeMUD`
+- find the pfile record
+	- `SELECT idnum, Name, Rank FROM pfiles WHERE Name = 'root';`
+- mysql set
+	- `UPDATE pfiles SET Rank = 10 WHERE idnum = 1;`
+- verify & exit
+	- `SELECT idnum, Name, Rank FROM pfiles WHERE idnum = 1;`
+- log into MUD & check
+	- `wizhelp`
+
+### Password Reset
+- grep "awake_root_password" .
+	- docker-compose.yaml
+		- ENV_VAR
+		- healthcheck
+- grep "awake_dev_password" .
+	- entrypoint.sh
+		- const char \*mysql_password
+	-  docker-compose.yaml
+		- ENV_VAR
+- NOTE: if src/mysql_config.cpp exists from previous deployment, it will need to be deleted as it contains the password & is generated when first run.
+
 ## Items
 - DONE: gridguide drive X, Y
-- ~~karma award for spirit kills~~
   - last blow gets XP
   - follower/group doesn't help
   - Notes
@@ -21,7 +47,11 @@
     - *If you wanted spirit kills to count for the summoner (in full, partly, or just logged), you'd change ch to the controller before the karma block, the same way GET_LASTHIT swaps it for self-kills at fight.cpp:3691. That would have to deal with the anti-farming worry mentioned earlier, probably with a reduced share or a cap.*
 - ranged combat (SINGLE/AREA) spells
     - combat spells should trigger ranged_response()
-- buff/debuff spirits
+- update docker & entrypoint.sh to leverage .env
+- maybes
+  - buff/debuff spirits
+  - fix wizhelp?
+  - ~~karma award for spirit kills~~
 
 
 - `advance root 9` to make admin

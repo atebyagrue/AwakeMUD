@@ -22,16 +22,16 @@ For full details on each editor's menu options, see the reference pages next to 
 
 **Where it's stored.** OLC writes plain-text files under `lib/world/`:
 
-| Content  | File                         | Editor   |
-|----------|------------------------------|----------|
-| Zone data & commands | `lib/world/zon/N.zon` | `zedit` |
-| Rooms    | `lib/world/wld/N.wld`        | `redit`  |
-| Mobs     | `lib/world/mob/N.mob`        | `medit`  |
-| Items    | `lib/world/obj/N.obj`        | `iedit`  |
-| Shops    | `lib/world/shp/N.shp`        | `sedit` |
-| Quests   | `lib/world/qst/N.qst`        | `qedit`  |
-| Vehicles | `lib/world/veh/N.veh`        | `vedit`  |
-| Matrix hosts / IC | `lib/world/mtx/N.mtx` | `hedit` / `icedit` |
+| Content              | File                  | Editor             |
+| -------------------- | --------------------- | ------------------ |
+| Zone data & commands | `lib/world/zon/N.zon` | `zedit`            |
+| Rooms                | `lib/world/wld/N.wld` | `redit`            |
+| Mobs                 | `lib/world/mob/N.mob` | `medit`            |
+| Items                | `lib/world/obj/N.obj` | `iedit`            |
+| Shops                | `lib/world/shp/N.shp` | `sedit`            |
+| Quests               | `lib/world/qst/N.qst` | `qedit`            |
+| Vehicles             | `lib/world/veh/N.veh` | `vedit`            |
+| Matrix hosts / IC    | `lib/world/mtx/N.mtx` | `hedit` / `icedit` |
 
 Each folder also has an `index` file listing which zone files to load. OLC keeps both the data files and the index files up to date, so you shouldn't hand-edit any of them on a running game.
 
@@ -73,18 +73,18 @@ If a building command refuses to run, check these in order.
 
 ### The editors
 
-| Command | Edits | Notes |
-|---|---|---|
-| `redit [vnum]` | Rooms | No vnum means the room you're standing in. See [redit.md](redit.md). |
-| `medit <vnum>` | Mobs (NPCs) | See [medit.md](medit.md). |
-| `iedit <vnum>` | Items | See [iedit.md](iedit.md). |
-| `zedit` | Zone settings and zone commands | See sections 6 and 10. |
-| `sedit <vnum>` | Shops | |
-| `vedit <vnum>` | Vehicles | |
-| `qedit <vnum>` | Quests | Level 4 (Fixer) and above. |
-| `hedit <vnum>`, `icedit <vnum>` | Matrix hosts and IC | |
-| `houseedit` | Apartments and apartment complexes | |
-| `helpedit <topic>` | Help topics shown by `help` | Level 9 (Admin) and above. |
+| Command                         | Edits                              | Notes                                                                |
+| ------------------------------- | ---------------------------------- | -------------------------------------------------------------------- |
+| `redit [vnum]`                  | Rooms                              | No vnum means the room you're standing in. See [redit.md](redit.md). |
+| `medit <vnum>`                  | Mobs (NPCs)                        | See [medit.md](medit.md).                                            |
+| `iedit <vnum>`                  | Items                              | See [iedit.md](iedit.md).                                            |
+| `zedit`                         | Zone settings and zone commands    | See sections 6 and 10.                                               |
+| `sedit <vnum>`                  | Shops                              |                                                                      |
+| `vedit <vnum>`                  | Vehicles                           |                                                                      |
+| `qedit <vnum>`                  | Quests                             | Level 4 (Fixer) and above.                                           |
+| `hedit <vnum>`, `icedit <vnum>` | Matrix hosts and IC                |                                                                      |
+| `houseedit`                     | Apartments and apartment complexes |                                                                      |
+| `helpedit <topic>`              | Help topics shown by `help`        | Level 9 (Admin) and above.                                           |
 
 If you give a vnum that doesn't exist yet, the editor asks whether to create it. The vnum must fall inside a zone you can edit.
 
@@ -117,11 +117,11 @@ Many settings are simple on/off switches called **flags**. A room is either `IND
 
 ### Where you'll meet them
 
-| Editor | Flag groups |
-|---|---|
-| `redit` | Room flags (option 4) |
-| `medit` | Mob flags and affect flags |
-| `iedit` | Extra flags, wear flags and affect flags |
+| Editor                     | Flag groups                              |
+| -------------------------- | ---------------------------------------- |
+| `redit`                    | Room flags (option 4)                    |
+| `medit`                    | Mob flags and affect flags               |
+| `iedit`                    | Extra flags, wear flags and affect flags |
 | `vedit`, `sedit`, `icedit` | Vehicle flags, shop flags and IC options |
 
 What each room flag does is listed in [redit.md](redit.md#room-flags), and mob flags are in [medit.md](medit.md#mob-flags).
@@ -150,11 +150,11 @@ The flag names, in bitvector order, are in [src/constants.cpp](../../src/constan
 
 **Examples from the world files:**
 
-| In the file | Bits that are on | Meaning |
-|---|---|---|
-| Room: `Flags: 1000` | 3 | `INDOORS` |
-| Mob: `MobFlags: 1010` | 1 and 3 | `SENTINEL` and `ISNPC` |
-| Item: `WearFlags: 1000000000000000001` | 0 and 18 | `TAKE` and `BACK`: it can be picked up and worn on the back, like the rucksack #25586 |
+| In the file                            | Bits that are on | Meaning                                                                               |
+| -------------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| Room: `Flags: 1000`                    | 3                | `INDOORS`                                                                             |
+| Mob: `MobFlags: 1010`                  | 1 and 3          | `SENTINEL` and `ISNPC`                                                                |
+| Item: `WearFlags: 1000000000000000001` | 0 and 18         | `TAKE` and `BACK`: it can be picked up and worn on the back, like the rucksack #25586 |
 
 To decode one yourself, number the digits from the right starting at 0, note which positions hold a 1, and look those positions up in the matching list.
 
@@ -196,17 +196,17 @@ zedit
 
 If the zone doesn't exist yet and you're allowed to create it, the game asks "Create it?" Otherwise it asks "Edit it?" Answer `y` to get the zone data menu:
 
-| Option | Field | What it means |
-|---|---|---|
-| 1 | **Name** | The zone's display name. Keep it descriptive: `Redmond: The Barrens Stuffer Shack`. |
-| 2 | **Top of zone** | The highest vnum this zone owns. Defaults to `N*100+99`. |
-| 3 | **Lifespan** | Minutes between resets (0–1440). 15–30 is typical for a populated area. |
-| 4 | **Reset mode** | *Don't reset*, *Reset only if no PCs are in the zone*, or *Always reset*. "No PCs" is the safe default, because it avoids mobs appearing in front of players. |
-| 5 | **Security** | Matrix security rating used for the area. |
-| 6 | **Jurisdiction** | Seattle, Portland, Caribbean, Ocean, or CAS. Never pick "Secret". |
-| 9 | **Is PGHQ** | Only for player-group headquarters zones. Leave it at *no*. |
-| D | **Default Background Count** | The magical background (aura type and force) that **new rooms** in this zone start with. Set it *before* you dig if the whole area is, say, a toxic wasteland. Existing rooms don't change. |
-| 7, 8, A, L | Editors / Restricted / Approved / Locked | Staff-only fields. You won't see them, or you can't change them. |
+| Option     | Field                                    | What it means                                                                                                                                                                               |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1          | **Name**                                 | The zone's display name. Keep it descriptive: `Redmond: The Barrens Stuffer Shack`.                                                                                                         |
+| 2          | **Top of zone**                          | The highest vnum this zone owns. Defaults to `N*100+99`.                                                                                                                                    |
+| 3          | **Lifespan**                             | Minutes between resets (0–1440). 15–30 is typical for a populated area.                                                                                                                     |
+| 4          | **Reset mode**                           | *Don't reset*, *Reset only if no PCs are in the zone*, or *Always reset*. "No PCs" is the safe default, because it avoids mobs appearing in front of players.                               |
+| 5          | **Security**                             | Matrix security rating used for the area.                                                                                                                                                   |
+| 6          | **Jurisdiction**                         | Seattle, Portland, Caribbean, Ocean, or CAS. Never pick "Secret".                                                                                                                           |
+| 9          | **Is PGHQ**                              | Only for player-group headquarters zones. Leave it at *no*.                                                                                                                                 |
+| D          | **Default Background Count**             | The magical background (aura type and force) that **new rooms** in this zone start with. Set it *before* you dig if the whole area is, say, a toxic wasteland. Existing rooms don't change. |
+| 7, 8, A, L | Editors / Restricted / Approved / Locked | Staff-only fields. You won't see them, or you can't change them.                                                                                                                            |
 
 Press `q`, then `y` to save. The zone is written to `lib/world/zon/N.zon` right away.
 
@@ -316,23 +316,23 @@ Each command has a **Type**, a **Conditional**, and type-specific arguments.
 
 ### Command types
 
-| Menu key | Type | What it does |
-|---|---|---|
-| 1 | **MOB** (`M`) | Loads a mob into a room. Option 6 can load several at once. |
-| 2 | **OBJECT** (`O`) | Loads an item on the floor of a room. |
-| 3 | **PUT** (`P`) | Puts an item inside a container item that's already loaded. |
-| 4 | **EQUIP** (`E`) | Equips an item on the **last mob loaded**, in a chosen wear slot. |
-| 5 | **GIVE** (`G`) | Puts an item in the **last mob loaded**'s inventory. |
-| 6 | **REMOVE** (`R`) | Removes an item from a room. |
-| 7 | **DOOR** (`D`) | Sets a door to open, closed, or closed-and-locked. |
-| 8 | **GIVE NUMBER** (`N`) | Gives the last mob several copies of an item. |
-| 9 | **CYBER/BIOWARE** (`C`) | Installs 'ware into the last mob loaded. |
-| 0 | **VEHICLE** (`V`) | Loads a vehicle into a room. |
-| A | **DRIVER/PASSENGER** (`S`) | Loads a mob into the **last vehicle loaded**. |
-| B | **UPGRADE** (`U`) | Mounts an item on the last vehicle. |
-| C | **CARRIED** (`C` in menu, `I` in file) | Puts cargo into the last vehicle. |
-| D | **HOST** (`H`) | Loads an item into a Matrix host. |
-| n | **NOTHING** | Turns the command into a no-op. Use this to "delete" a command you no longer want. |
+| Menu key | Type                                   | What it does                                                                       |
+| -------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1        | **MOB** (`M`)                          | Loads a mob into a room. Option 6 can load several at once.                        |
+| 2        | **OBJECT** (`O`)                       | Loads an item on the floor of a room.                                              |
+| 3        | **PUT** (`P`)                          | Puts an item inside a container item that's already loaded.                        |
+| 4        | **EQUIP** (`E`)                        | Equips an item on the **last mob loaded**, in a chosen wear slot.                  |
+| 5        | **GIVE** (`G`)                         | Puts an item in the **last mob loaded**'s inventory.                               |
+| 6        | **REMOVE** (`R`)                       | Removes an item from a room.                                                       |
+| 7        | **DOOR** (`D`)                         | Sets a door to open, closed, or closed-and-locked.                                 |
+| 8        | **GIVE NUMBER** (`N`)                  | Gives the last mob several copies of an item.                                      |
+| 9        | **CYBER/BIOWARE** (`C`)                | Installs 'ware into the last mob loaded.                                           |
+| 0        | **VEHICLE** (`V`)                      | Loads a vehicle into a room.                                                       |
+| A        | **DRIVER/PASSENGER** (`S`)             | Loads a mob into the **last vehicle loaded**.                                      |
+| B        | **UPGRADE** (`U`)                      | Mounts an item on the last vehicle.                                                |
+| C        | **CARRIED** (`C` in menu, `I` in file) | Puts cargo into the last vehicle.                                                  |
+| D        | **HOST** (`H`)                         | Loads an item into a Matrix host.                                                  |
+| n        | **NOTHING**                            | Turns the command into a no-op. Use this to "delete" a command you no longer want. |
 
 ### The conditional ("Always" vs. "If Last")
 
@@ -345,11 +345,11 @@ Set the gear commands that follow a mob to **If Last**. Then, if the mob doesn't
 
 This field decides whether a reset loads another copy:
 
-| Value | Meaning |
-|---|---|
-| `-1` | No limit: loads every reset. **Avoid this for items**, because they pile up. |
-| `0` | "Once at boot." On this codebase it's treated as **max 1 in that room**. |
-| positive `X` | Loads until there are `X` in the **whole game**. |
+| Value         | Meaning                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `-1`          | No limit: loads every reset. **Avoid this for items**, because they pile up.                                            |
+| `0`           | "Once at boot." On this codebase it's treated as **max 1 in that room**.                                                |
+| positive `X`  | Loads until there are `X` in the **whole game**.                                                                        |
 | negative `-X` | Room limit: no more than `X-1` in that room (or container/inventory). `-2` means "max 1 here," `-3` means "max 2 here." |
 
 For a typical NPC that should always be there, use `-2` (one in that room).
@@ -431,24 +431,24 @@ These steps are done by staff, but it helps to know about them:
 
 ## Quick reference
 
-| Task | Command |
-|---|---|
-| Let a character build (admin) | `set <character> olc on` |
-| Turn OLC back on for everyone (level 7+) | `olc`, only after seeing "OLC has been disabled" |
-| Show / change current zone | `zone`, `zswitch <zone>` |
-| Zone settings | `zedit` |
-| Zone commands | `zlist`, `zedit add`, `zedit <n>`, `zedit insert <n>` |
-| Make a room + two-way exit | `dig <dir> <vnum> [name]` |
-| One-way exit / remove exit | `oneway <dir> <vnum>`, `undig <dir>` |
-| Edit a room | `redit [vnum]` |
-| Copy a room / mob / item | `rclone`, `mclone`, `iclone <old> <new>` |
-| Edit a mob / item / vehicle | `medit`, `iedit`, `vedit <vnum>` |
-| List rooms / mobs / items | `rlist`, `mlist`, `ilist <first> <last>` |
-| Spawn a prototype to test | `wizload mob\|obj <vnum>` |
-| Go somewhere | `goto <room vnum>` |
-| Re-run zone commands | `zreset <zone>` or `zreset .` |
-| Check for problems | `audit <zone>` |
-| Hand in for review | `audit submit confirm` (stand in the zone) |
+| Task                                     | Command                                               |
+| ---------------------------------------- | ----------------------------------------------------- |
+| Let a character build (admin)            | `set <character> olc on`                              |
+| Turn OLC back on for everyone (level 7+) | `olc`, only after seeing "OLC has been disabled"      |
+| Show / change current zone               | `zone`, `zswitch <zone>`                              |
+| Zone settings                            | `zedit`                                               |
+| Zone commands                            | `zlist`, `zedit add`, `zedit <n>`, `zedit insert <n>` |
+| Make a room + two-way exit               | `dig <dir> <vnum> [name]`                             |
+| One-way exit / remove exit               | `oneway <dir> <vnum>`, `undig <dir>`                  |
+| Edit a room                              | `redit [vnum]`                                        |
+| Copy a room / mob / item                 | `rclone`, `mclone`, `iclone <old> <new>`              |
+| Edit a mob / item / vehicle              | `medit`, `iedit`, `vedit <vnum>`                      |
+| List rooms / mobs / items                | `rlist`, `mlist`, `ilist <first> <last>`              |
+| Spawn a prototype to test                | `wizload mob\|obj <vnum>`                             |
+| Go somewhere                             | `goto <room vnum>`                                    |
+| Re-run zone commands                     | `zreset <zone>` or `zreset .`                         |
+| Check for problems                       | `audit <zone>`                                        |
+| Hand in for review                       | `audit submit confirm` (stand in the zone)            |
 
 ## Beginner tips
 
