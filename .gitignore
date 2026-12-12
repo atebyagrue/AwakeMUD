@@ -68,3 +68,6 @@ src/secrets*
 
 # Build caches
 .cache/
+
+# Local Docker environment (copy EXAMPLE.env)
+.env

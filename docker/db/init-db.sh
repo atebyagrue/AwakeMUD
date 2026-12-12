@@ -3,6 +3,10 @@ set -eo pipefail
 
 SQL_SOURCE="/docker-entrypoint-initdb.d/sql-source"
 
+# Values come from .env via docker-compose.yaml
+: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is not set}"
+: "${MYSQL_DATABASE:?MYSQL_DATABASE is not set}"
+
 # Base schema and patches must succeed
 echo "Loading AwakeMUD base schema..."
 mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" < "$SQL_SOURCE/awakemud.sql"

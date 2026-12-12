@@ -1,16 +1,21 @@
 #!/bin/bash
 set -e
 
-MUD_PORT="${MUD_PORT:-4000}"
+# Values come from .env via docker-compose.yaml
+: "${MYSQL_HOST:?MYSQL_HOST is not set}"
+: "${MYSQL_USER:?MYSQL_USER is not set}"
+: "${MYSQL_PASSWORD:?MYSQL_PASSWORD is not set}"
+: "${MYSQL_DATABASE:?MYSQL_DATABASE is not set}"
+: "${MUD_PORT:?MUD_PORT is not set}"
 
 # Generate config files if missing (src/ is volume-mounted from host)
 if [ ! -f src/mysql_config.cpp ]; then
     echo "Generating src/mysql_config.cpp for Docker..."
-    cat > src/mysql_config.cpp <<'CPP'
-const char *mysql_host =     "db";
-const char *mysql_password = "awake_dev_password";
-const char *mysql_user =     "AwakeMUD";
-const char *mysql_db =       "AwakeMUD";
+    cat > src/mysql_config.cpp <<CPP
+const char *mysql_host =     "${MYSQL_HOST}";
+const char *mysql_password = "${MYSQL_PASSWORD}";
+const char *mysql_user =     "${MYSQL_USER}";
+const char *mysql_db =       "${MYSQL_DATABASE}";
 CPP
 fi
 
