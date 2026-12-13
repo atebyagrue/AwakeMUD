@@ -33,12 +33,26 @@ mkdir -p bin
 # absolute paths, and the shared volume mount means they cross-contaminate.
 rm -f src/*.d
 
+# DIES_IRAE is a compile-time switch, so changing it requires rebuilding every object.
+# Record the value used for the last build and clear the objects if it changed.
+DIES_IRAE="${DIES_IRAE:-0}"
+EXTRA_CPPFLAGS=""
+if [ "$DIES_IRAE" = "1" ]; then
+    EXTRA_CPPFLAGS="-DDIES_IRAE"
+fi
+PREV_DIES_IRAE=$(cat src/.dies_irae_state 2>/dev/null || echo "0")
+if [ "$PREV_DIES_IRAE" != "$DIES_IRAE" ]; then
+    echo "=== DIES_IRAE changed ($PREV_DIES_IRAE -> $DIES_IRAE), cleaning old objects ==="
+    make -C src clean
+fi
+
 # Build with Linux flags (overrides host Makefile settings without modifying the file)
-echo "=== Building AwakeMUD... ==="
+echo "=== Building AwakeMUD (DIES_IRAE=$DIES_IRAE)... ==="
 BUILD_START=$(date +%s)
 make -C src -j"$(nproc)" \
     CXX="ccache clang++" \
-    OS_CPPFLAGS="-Dlinux -DDEBUG_CRYPTO -DNO_CLS -DUSE_MYSQL_8"
+    OS_CPPFLAGS="-Dlinux -DDEBUG_CRYPTO -DNO_CLS -DUSE_MYSQL_8 $EXTRA_CPPFLAGS"
+echo "$DIES_IRAE" > src/.dies_irae_state
 echo "=== Build succeeded in $(($(date +%s) - BUILD_START))s ==="
 
 if [ "${DEBUGGER:-0}" = "1" ]; then

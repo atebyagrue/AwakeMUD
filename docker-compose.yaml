@@ -35,6 +35,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
       MUD_PORT: ${MUD_PORT:?set MUD_PORT in .env}
+      DIES_IRAE: ${DIES_IRAE:-0}
     ports:
       - "${MUD_PORT}:${MUD_PORT}"
       - "2345:2345"  # lldb-server remote debugging

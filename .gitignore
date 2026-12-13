@@ -71,3 +71,4 @@ src/secrets*
 
 # Local Docker environment (copy EXAMPLE.env)
 .env
+src/.dies_irae_state
