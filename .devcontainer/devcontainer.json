@@ -1,0 +1,15 @@
+{
+  "name": "AwakeMUD",
+  "dockerComposeFile": "../docker-compose.yaml",
+  "service": "mud",
+  "runServices": ["db", "mud"],
+  "workspaceFolder": "/app",
+  "overrideCommand": true,
+  "forwardPorts": [4000, 2345, 3306],
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-vscode.cpptools", "vadimcn.vscode-lldb"]
+    }
+  }
+}
