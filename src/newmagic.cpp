@@ -4227,19 +4227,35 @@ ACMD(do_forget)
   FAILURE_CASE(!GET_SPELLS(ch), "You don't have any spells to forget.");
   skip_spaces(&argument);
 
+  // Drop trailing spaces so "unlearn Decrease Cybered Quickness " still matches.
+  char wanted[MAX_INPUT_LENGTH];
+  strlcpy(wanted, argument, sizeof(wanted));
+  for (size_t len = strlen(wanted); len > 0 && isspace((unsigned char) wanted[len - 1]); len--)
+    wanted[len - 1] = '\0';
+
+  for (struct spell_data *spell = GET_SPELLS(ch); spell; spell = spell->next) {
+    // Learned spells with a subtype (e.g. "Decrease Cybered Quickness") are stored under their composed name, so match that too.
+    char composed[MAX_INPUT_LENGTH];
+    strlcpy(composed, compose_spell_name(spell->type, spell->subtype), sizeof(composed));
+
+    if (!is_abbrev(wanted, spell->name) && !is_abbrev(wanted, composed))
+      continue;
+
+    struct spell_data *temp;
+    send_to_char(ch, "You forget %s and receive a refund of %d force points.\r\n", composed, spell->force);
+    GET_FORCE_POINTS(ch) += spell->force;
+
+    REMOVE_FROM_LIST(spell, GET_SPELLS(ch), next);
+    delete spell;
+
+    GET_SPELLS_DIRTY_BIT(ch) = TRUE;
+    return;
+  }
+
+  // No match: say so, and list what they do have so the name can be copied exactly.
+  send_to_char(ch, "You don't have a spell matching '%s'. Your spells are:\r\n", wanted);
   for (struct spell_data *spell = GET_SPELLS(ch); spell; spell = spell->next)
-   if (is_abbrev(argument, spell->name)) {
-     struct spell_data *temp;
-
-     send_to_char(ch, "You forget %s and receive a refund of %d force points.\r\n", spell->name, spell->force);
-     GET_FORCE_POINTS(ch) += spell->force;
-
-     REMOVE_FROM_LIST(spell, GET_SPELLS(ch), next);
-     delete spell;
-
-     GET_SPELLS_DIRTY_BIT(ch) = TRUE;
-     return;
-   }
+    send_to_char(ch, "  %s\r\n", compose_spell_name(spell->type, spell->subtype));
 }
 
 ACMD(do_learn)
