@@ -1,0 +1,7 @@
+# Dev container override: keep the mud container idle so the editor can attach.
+# The image entrypoint would otherwise build and start the game on every start,
+# which rewrites files under lib/. Build and run the game by hand from the terminal.
+services:
+  mud:
+    entrypoint: ["sleep", "infinity"]
+    restart: "no"
